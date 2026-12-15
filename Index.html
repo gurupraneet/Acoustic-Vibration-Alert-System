@@ -1,0 +1,549 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Acoustic and Vibration Monitoring</title>
+
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: white;
+            margin: 0;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #38bdf8;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(210px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid #334155;
+        }
+
+        .value {
+            font-size: 35px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .green {
+            color: #22c55e;
+        }
+
+        .red {
+            color: #ef4444;
+        }
+
+        .blue {
+            color: #38bdf8;
+        }
+
+        .chart-box {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 280px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #334155;
+            text-align: center;
+        }
+
+        th {
+            background: #334155;
+        }
+
+        .led {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 10px;
+        }
+
+        .led-off {
+            background: #475569;
+        }
+
+        .led-red {
+            background: #ef4444;
+            box-shadow: 0 0 15px #ef4444;
+        }
+
+        .led-green {
+            background: #22c55e;
+            box-shadow: 0 0 15px #22c55e;
+        }
+
+        .demo {
+            color: #fbbf24;
+            font-size: 13px;
+        }
+
+        footer {
+            text-align: center;
+            color: #94a3b8;
+            padding: 20px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Acoustic & Vibration Monitoring</h1>
+
+    <p class="subtitle">
+        Industry 4.0 | IoT Based Alert System
+    </p>
+
+    <p>NodeMCU ESP8266 | LM393 | SW-420</p>
+
+    <p class="demo">
+        Demonstration Mode - Illustrative Sensor Data
+    </p>
+</header>
+
+<div class="container">
+
+    <!-- SENSOR STATUS CARDS -->
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Sound Intensity</h3>
+            <div class="value red" id="soundValue">87</div>
+            <p>Relative Scale (0-100)</p>
+            <p class="red" id="soundStatus">
+                HIGH SOUND
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>Vibration Intensity</h3>
+            <div class="value blue" id="vibrationValue">18</div>
+            <p>Relative Scale (0-100)</p>
+            <p class="green" id="vibrationStatus">
+                NORMAL
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>Machine Status</h3>
+            <div class="value red" id="machineStatus">
+                ALERT
+            </div>
+            <p id="machineMessage">
+                Abnormal sound detected
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>Dashboard Status</h3>
+            <div class="value green">ONLINE</div>
+            <p>Demo Monitoring Active</p>
+        </div>
+
+    </div>
+
+    <!-- SOUND GRAPH -->
+
+    <div class="chart-box">
+        <h2>Acoustic Sensor Readings</h2>
+        <p class="subtitle">
+            Normal sound followed by loud music playback
+        </p>
+
+        <div class="chart-container">
+            <canvas id="soundChart"></canvas>
+        </div>
+    </div>
+
+    <!-- VIBRATION GRAPH -->
+
+    <div class="chart-box">
+        <h2>Vibration Sensor Readings</h2>
+
+        <div class="chart-container">
+            <canvas id="vibrationChart"></canvas>
+        </div>
+    </div>
+
+    <!-- HARDWARE STATUS -->
+
+    <div class="chart-box">
+        <h2>Alert System Status</h2>
+
+        <div class="cards">
+
+            <div class="card">
+                <h3>Green LED</h3>
+                <span id="greenLED"
+                      class="led led-off"></span>
+                <p id="greenStatus">OFF</p>
+            </div>
+
+            <div class="card">
+                <h3>Red LED</h3>
+                <span id="redLED"
+                      class="led led-red"></span>
+                <p id="redStatus">ON</p>
+            </div>
+
+            <div class="card">
+                <h3>Buzzer</h3>
+                <div class="value red"
+                     id="buzzerStatus">ON</div>
+                <p>Warning Indicator</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SENSOR READINGS TABLE -->
+
+    <div class="chart-box">
+        <h2>Sample Sensor Readings</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Elapsed Time</th>
+                    <th>Sound</th>
+                    <th>Vibration</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody id="readingTable"></tbody>
+        </table>
+    </div>
+
+    <!-- ALERT HISTORY -->
+
+    <div class="chart-box">
+        <h2>Event History</h2>
+
+        <table>
+            <tr>
+                <th>Time</th>
+                <th>Event</th>
+                <th>Status</th>
+            </tr>
+
+            <tr>
+                <td>00:00</td>
+                <td>Monitoring started</td>
+                <td class="green">Normal</td>
+            </tr>
+
+            <tr>
+                <td>00:20</td>
+                <td>Loud music playback scenario</td>
+                <td class="red">Warning</td>
+            </tr>
+
+            <tr>
+                <td>00:25</td>
+                <td>Sound threshold exceeded</td>
+                <td class="red">Alert</td>
+            </tr>
+
+            <tr>
+                <td>00:40</td>
+                <td>Red LED and buzzer activated</td>
+                <td class="red">Alert</td>
+            </tr>
+        </table>
+    </div>
+
+</div>
+
+<footer>
+    Industry 4.0 Project |
+    Acoustic & Vibration Alert System
+
+    <p>
+        Illustrative readings for demonstration.
+        Not calibrated or live hardware measurements.
+    </p>
+</footer>
+
+<script>
+
+    // Demonstration data representing a loud music test
+
+    const timeLabels = [
+        "0s", "5s", "10s", "15s", "20s",
+        "25s", "30s", "35s", "40s"
+    ];
+
+    const soundData = [
+        23, 26, 21, 35, 76,
+        92, 84, 89, 87
+    ];
+
+    const vibrationData = [
+        8, 10, 9, 12, 15,
+        22, 16, 20, 18
+    ];
+
+    // Illustrative alert thresholds
+
+    const soundThreshold = 70;
+    const vibrationThreshold = 50;
+
+    // Function to create a graph
+
+    function createChart(id, label, data,
+                         color, threshold) {
+
+        new Chart(document.getElementById(id), {
+            type: "line",
+
+            data: {
+                labels: timeLabels,
+
+                datasets: [
+                    {
+                        label: label,
+                        data: data,
+                        borderColor: color,
+                        backgroundColor: color + "25",
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 3,
+                        pointRadius: 4
+                    },
+                    {
+                        label: "Demo Alert Threshold",
+                        data: timeLabels.map(
+                            () => threshold
+                        ),
+                        borderColor: "#ef4444",
+                        borderDash: [6, 6],
+                        pointRadius: 0,
+                        borderWidth: 2
+                    }
+                ]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: "#ffffff"
+                        }
+                    }
+                },
+
+                scales: {
+                    y: {
+                        min: 0,
+                        max: 100,
+                        ticks: {
+                            color: "#94a3b8"
+                        },
+                        grid: {
+                            color: "#334155"
+                        },
+                        title: {
+                            display: true,
+                            text: "Relative Intensity",
+                            color: "#94a3b8"
+                        }
+                    },
+
+                    x: {
+                        ticks: {
+                            color: "#94a3b8"
+                        },
+                        grid: {
+                            color: "#334155"
+                        },
+                        title: {
+                            display: true,
+                            text: "Elapsed Time",
+                            color: "#94a3b8"
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Create sound graph
+
+    createChart(
+        "soundChart",
+        "Sound Intensity",
+        soundData,
+        "#38bdf8",
+        soundThreshold
+    );
+
+    // Create vibration graph
+
+    createChart(
+        "vibrationChart",
+        "Vibration Intensity",
+        vibrationData,
+        "#22c55e",
+        vibrationThreshold
+    );
+
+    // Display the most recent sample
+
+    const sound = soundData[soundData.length - 1];
+
+    const vibration =
+        vibrationData[vibrationData.length - 1];
+
+    const soundAlert = sound >= soundThreshold;
+
+    const vibrationAlert =
+        vibration >= vibrationThreshold;
+
+    const alert = soundAlert || vibrationAlert;
+
+    document.getElementById("soundValue")
+        .textContent = sound;
+
+    document.getElementById("vibrationValue")
+        .textContent = vibration;
+
+    document.getElementById("soundStatus")
+        .textContent = soundAlert
+        ? "HIGH SOUND" : "NORMAL";
+
+    document.getElementById("soundStatus")
+        .className = soundAlert ? "red" : "green";
+
+    document.getElementById("soundValue")
+        .className = soundAlert
+        ? "value red" : "value green";
+
+    document.getElementById("vibrationStatus")
+        .textContent = vibrationAlert
+        ? "HIGH VIBRATION" : "NORMAL";
+
+    document.getElementById("vibrationStatus")
+        .className = vibrationAlert ? "red" : "green";
+
+    document.getElementById("machineStatus")
+        .textContent = alert ? "ALERT" : "NORMAL";
+
+    document.getElementById("machineStatus")
+        .className = alert
+        ? "value red" : "value green";
+
+    document.getElementById("machineMessage")
+        .textContent = soundAlert && vibrationAlert
+        ? "Abnormal sound and vibration detected"
+        : soundAlert
+        ? "Abnormal sound detected"
+        : vibrationAlert
+        ? "Abnormal vibration detected"
+        : "Normal operating condition";
+
+    // Simulated LED and buzzer status
+
+    document.getElementById("greenLED")
+        .className = alert
+        ? "led led-off" : "led led-green";
+
+    document.getElementById("redLED")
+        .className = alert
+        ? "led led-red" : "led led-off";
+
+    document.getElementById("greenStatus")
+        .textContent = alert ? "OFF" : "ON";
+
+    document.getElementById("redStatus")
+        .textContent = alert ? "ON" : "OFF";
+
+    document.getElementById("buzzerStatus")
+        .textContent = alert ? "ON" : "OFF";
+
+    document.getElementById("buzzerStatus")
+        .className = alert
+        ? "value red" : "value green";
+
+    // Generate the sensor readings table
+
+    const table =
+        document.getElementById("readingTable");
+
+    for (let i = 0; i < timeLabels.length; i++) {
+
+        const warning =
+            soundData[i] >= soundThreshold ||
+            vibrationData[i] >= vibrationThreshold;
+
+        table.innerHTML += `
+            <tr>
+                <td>${timeLabels[i]}</td>
+                <td>${soundData[i]}</td>
+                <td>${vibrationData[i]}</td>
+                <td class="${warning ? 'red' : 'green'}">
+                    ${warning ? 'ALERT' : 'NORMAL'}
+                </td>
+            </tr>
+        `;
+    }
+
+</script>
+
+</body>
+</html>
